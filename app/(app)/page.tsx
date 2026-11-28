@@ -1,29 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FullName, useShell } from "@/components/Shell";
+import { useShell } from "@/components/Shell";
+import { originLabel } from "@/lib/origins.ts";
 
 type Card = { id: number; name: string; origin: string; suggested: boolean };
 
-const ORIGINS: Record<string, string> = {
-  Vlaams: "Vlaams · Nederlands",
-  Frans: "Frans",
-  Engels: "Engels",
-  Duits: "Duits",
-  Noors: "Noors",
-  Zweeds: "Zweeds",
-  Deens: "Deens",
-  Fins: "Fins",
-  IJslands: "IJslands",
-  Keltisch: "Keltisch",
-  Mythologisch: "Mythologisch",
-  Latijn_Grieks: "Latijn · Grieks",
-  Italiaans_Spaans: "Zuid-Europees",
-  Slavisch: "Slavisch",
-  Hongaars_Baltisch: "Hongaars · Baltisch",
-  Scandinavisch: "Scandinavisch",
-  Eigen: "Zelf toegevoegd",
-};
 
 const THRESHOLD = 100;
 
@@ -84,7 +66,7 @@ function SwipeCard({
       onPointerUp={onUp}
       onPointerCancel={onUp}
     >
-      <div className="card-origin">{ORIGINS[card.origin] ?? card.origin}</div>
+      <div className="card-origin">{originLabel(card.origin)}</div>
       <div className="stamp yes" style={{ opacity: Math.max(0, progress) }}>
         JA
       </div>

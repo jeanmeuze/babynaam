@@ -3,6 +3,61 @@
 import { useEffect, useState } from "react";
 import { useShell } from "@/components/Shell";
 
+type Origin = { key: string; label: string; total: number; unseen: number; enabled: boolean };
+
+function OriginToggles({ partner }: { partner: string }) {
+  const { toast } = useShell();
+  const [origins, setOrigins] = useState<Origin[] | null>(null);
+
+  useEffect(() => {
+    fetch("/api/settings", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setOrigins(d.origins));
+  }, []);
+
+  async function toggle(key: string) {
+    if (!origins) return;
+    const next = origins.map((o) => (o.key === key ? { ...o, enabled: !o.enabled } : o));
+    if (!next.some((o) => o.enabled)) return toast("Laat minstens één herkomst aan");
+    setOrigins(next);
+    const r = await fetch("/api/settings", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ disabled: next.filter((o) => !o.enabled).map((o) => o.key) }),
+    });
+    if (!r.ok) {
+      setOrigins(origins);
+      toast((await r.json()).error ?? "Opslaan mislukt");
+    }
+  }
+
+  if (!origins) return null;
+  const on = origins.filter((o) => o.enabled);
+  const unseen = on.reduce((s, o) => s + o.unseen, 0);
+
+  return (
+    <div className="card-plain">
+      <div style={{ fontWeight: 600, marginBottom: 2 }}>Landen &amp; talen</div>
+      <div className="sub" style={{ margin: "0 0 10px" }}>
+        Geldt voor jullie allebei (ook voor {partner}). Nog {unseen.toLocaleString("nl-BE")} namen te zien.
+      </div>
+      <ul className="toggles">
+        {origins.map((o) => (
+          <li key={o.key}>
+            <label>
+              <span className="t-label">
+                {o.label}
+                <small>{o.total} namen</small>
+              </span>
+              <input type="checkbox" className="switch" checked={o.enabled} onChange={() => toggle(o.key)} />
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function ProfilePage() {
   const { couple, toast } = useShell();
   const [name, setName] = useState(couple.me.name);
@@ -61,6 +116,8 @@ export default function ProfilePage() {
             <b>{stats.swiped.toLocaleString("nl-BE")}</b> van de {stats.total.toLocaleString("nl-BE")} namen bekeken
           </div>
         )}
+
+        <OriginToggles partner={couple.partner.name} />
 
         {perm !== "unsupported" && (
           <div className="card-plain stack">
